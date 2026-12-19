@@ -1,0 +1,20 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dopamine Café Owner</title><meta name="robots" content="noindex">
+<style>body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;background:linear-gradient(#cf6420,#4a2214 900px) #4a2214;color:#fffaf3}main{max-width:560px;margin:auto}h1{text-align:center}input,button{font:inherit;padding:10px;border:0;border-radius:10px}input{width:100%;margin:8px 0}button{background:#ffd9a0;color:#3a1d12;font-weight:700;cursor:pointer}.c{background:rgba(58,29,18,.6);border-radius:14px;padding:12px;margin:10px 0}small{display:block;opacity:.85}[hidden]{display:none}</style></head><body><main>
+<h1>Dopamine <span style="color:#ffd9a0">Café</span> · Owner</h1>
+<div id="login"><input id="pw" type="password" placeholder="Password owner" autocomplete="current-password"><button id="in">Masuk</button><p id="err"></p></div>
+<div id="app" hidden><button id="nt">Aktifkan notifikasi browser</button><p id="cnt"></p><div id="rows"></div></div>
+<script>
+const API='PASTE_URL_APPS_SCRIPT_DI_SINI';
+const $=id=>document.getElementById(id);let pw='',seen=null;
+const post=b=>fetch(API,{method:'POST',body:JSON.stringify({pw,...b})}).then(r=>r.json());
+async function load(){try{const r=await post({a:'list'});if(r.err==='auth'){$('err').textContent='Password salah.';return false}
+ const rows=r.rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ if(seen&&'Notification' in window&&Notification.permission==='granted')rows.filter(x=>!seen.has(x.id)).forEach(x=>new Notification('Reservasi baru',{body:`${x.name}, ${x.outlet} ${x.area}, ${x.date} ${x.time}`}));
+ seen=new Set(rows.map(x=>x.id));$('cnt').textContent=rows.length+' reservasi';
+ $('rows').replaceChildren(...rows.map(x=>{const c=document.createElement('div');c.className='c';const s=document.createElement('b');s.textContent=`${x.date} ${x.time} · ${x.outlet}, ${x.area}`;
+  const d=document.createElement('small');d.textContent=`${x.name} (${x.phone}), ${x.pax} tamu, ${x.event}. Catatan: ${x.note||'-'}. Pesanan: ${x.order||'-'} ${x.total?'(Rp'+Number(x.total).toLocaleString('id-ID')+', belum termasuk tax)':''}`;
+  const b=document.createElement('button');b.textContent='Batalkan';b.onclick=async()=>{if(confirm('Batalkan reservasi '+x.name+'?')){await post({a:'cancel',id:x.id});load()}};c.append(s,d,b);return c}));return true}catch(e){$('err').textContent='Gagal terhubung.';return false}}
+$('in').onclick=async()=>{pw=$('pw').value;if(await load()){$('login').hidden=true;$('app').hidden=false;setInterval(load,20000)}};
+$('nt').onclick=()=>'Notification' in window?Notification.requestPermission().then(p=>$('nt').textContent=p==='granted'?'Notifikasi browser aktif':'Notifikasi ditolak'):0;
+</script></main></body></html>
